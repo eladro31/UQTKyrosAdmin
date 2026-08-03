@@ -11,6 +11,7 @@
       --green: #22c55e;
       --red: #ef4444;
       --yellow: #eab308;
+      --orange: #f97316;
       --border: #1e4976;
       --text: #ffffff;
       --text-muted: #94a3b8;
@@ -117,12 +118,13 @@
     <div id="section-admin" class="card hidden">
       <h2>⚙️ Panel de Administración UQT</h2>
 
-      <!-- Modo de Horarios Actuales -->
-      <label for="select-esquema-actual">Seleccionar esquema de horarios actuales:</label>
+      <!-- Estado General del Servicio -->
+      <label for="select-esquema-actual">Estado del Servicio General:</label>
       <select id="select-esquema-actual">
-        <option value="Lun-Vie">Lunes a Viernes</option>
-        <option value="Sab-Dom-Fer">Sábados, Domingos y Feriados</option>
-        <option value="Sin-Servicios">🔴 Sin Servicios (Interrumpido)</option>
+        <option value="Normal">🟢 Normal (Servicios de Lun a Vie)</option>
+        <option value="Fin de semana">🟡 Fin de semana (Servicios Sáb, Dom y Fer)</option>
+        <option value="Reducido">🟠 Servicio Reducido</option>
+        <option value="No en funcionamiento">🔴 No en funcionamiento (Interrupted)</option>
       </select>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
@@ -133,7 +135,7 @@
       <div class="grid-2">
         <div>
           <label for="h-id">ID del Servicio:</label>
-          <input type="text" id="h-id" placeholder="Ej: UQT1">
+          <input type="text" id="h-id" placeholder="Ej: UQT1_LV">
         </div>
         <div>
           <label for="h-tipo">Es un servicio de:</label>
@@ -153,7 +155,7 @@
           </select>
         </div>
         <div>
-          <label for="h-estado">Estado del Servicio:</label>
+          <label for="h-estado">Estado Individual:</label>
           <select id="h-estado">
             <option value="Normal 🟢">Normal 🟢</option>
             <option value="Demorado 🟡">Demorado 🟡</option>
@@ -178,15 +180,15 @@
 
       <!-- Carga inicial por defecto -->
       <h3>⚡ Carga Inicial por Defecto</h3>
-      <p style="font-size: 0.85rem; color: var(--text-muted);">Restablece la grilla de servicios UQT1 a UQT24 con los horarios oficiales del cronograma.</p>
-      <button id="btn-seed-horarios" class="btn-warning">Cargar Horarios por Defecto (Imágenes)</button>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">Restablece la grilla de servicios UQT con los horarios oficiales.</p>
+      <button id="btn-seed-horarios" class="btn-warning">Cargar Horarios por Defecto</button>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
 
       <!-- Eliminar horario -->
       <h3 style="color: var(--red);">🗑️ Eliminar Servicio</h3>
       <label for="h-delete-id">ID del Servicio a eliminar:</label>
-      <input type="text" id="h-delete-id" placeholder="Ej: UQT1_LunVie">
+      <input type="text" id="h-delete-id" placeholder="Ej: UQT1_LV">
       <button id="btn-delete-horario" class="btn-danger">Eliminar Servicio</button>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
@@ -201,10 +203,10 @@
         <option value="Operaciones Reducidas 🟠">Operaciones Reducidas 🟠</option>
       </select>
 
-      <label for="term-plat">Hoy el 31A para en plataformas:</label>
+      <label for="term-plat">Plataformas asignadas:</label>
       <input type="text" id="term-plat" placeholder="Ej: 1 y 2 / Plataforma central">
 
-      <button id="btn-save-terminal">Actualizar Terminal y Servicio</button>
+      <button id="btn-save-terminal">Actualizar Terminal y Estado General</button>
     </div>
 
     <!-- PANEL ADRO (EXCLUSIVO ID 4001) -->
@@ -276,6 +278,21 @@
       document.getElementById("section-login").classList.add("hidden");
       document.getElementById("section-admin").classList.remove("hidden");
 
+      // Cargar configuración actual en el selector
+      const configDoc = await getDoc(doc(db, "uqt_config", "general"));
+      if (configDoc.exists()) {
+        const data = configDoc.data();
+        if (data.estado31A) {
+          document.getElementById("select-esquema-actual").value = data.estado31A;
+        }
+        if (data.estadoTerminal) {
+          document.getElementById("term-estado").value = data.estadoTerminal;
+        }
+        if (data.plataformas) {
+          document.getElementById("term-plat").value = data.plataformas;
+        }
+      }
+
       if (currentUser.idTrabajador === "4001") {
         document.getElementById("section-adro").classList.remove("hidden");
         loadAdroStats();
@@ -285,7 +302,7 @@
     // Guardar Servicio de Horario
     document.getElementById("btn-save-horario").onclick = async () => {
       const id = document.getElementById("h-id").value.trim();
-      if (!id) return alert("Ingresa el ID del servicio (ej: UQT1)");
+      if (!id) return alert("Ingresa el ID del servicio (ej: UQT1_LV)");
 
       const sentido = document.getElementById("h-sentido").value;
 
@@ -333,23 +350,27 @@
       }
     };
 
-    // Guardar Estado Terminal
+    // Guardar Estado General y Terminal
     document.getElementById("btn-save-terminal").onclick = async () => {
+      const estadoServicio = document.getElementById("select-esquema-actual").value;
+      const estadoTerminal = document.getElementById("term-estado").value;
+      const plataformas = document.getElementById("term-plat").value || "__";
+
       await setDoc(doc(db, "uqt_config", "general"), {
-        estado31A: document.getElementById("select-esquema-actual").value === "Sin-Servicios" ? "Cancelado 🔴" : "Normal 🟢",
-        estadoTerminal: document.getElementById("term-estado").value,
-        plataformas: document.getElementById("term-plat").value || "__"
+        estado31A: estadoServicio,
+        estadoTerminal: estadoTerminal,
+        plataformas: plataformas
       }, { merge: true });
 
-      alert("¡Configuración de Terminal actualizada!");
+      alert("¡Configuración general y de Terminal actualizada con éxito!");
     };
 
-    // Cargar Servicios por Defecto (Imágenes)
+    // Cargar Servicios por Defecto
     document.getElementById("btn-seed-horarios").onclick = async () => {
       if (!confirm("Esto cargará la lista predeterminada de servicios de Lunes a Viernes y Fin de Semana. ¿Continuar?")) return;
 
       const serviciosDefecto = [
-        // LUNES A VIERNES (IMAGEN 2)
+        // LUNES A VIERNES
         { id: "UQT1_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "00:00", Spawn: "02:10", Piscina: "02:20", Esquinas: "02:30", Campamento: "02:40", Playa: "04:50" } },
         { id: "UQT2_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "01:00", Campamento: "01:10", Esquinas: "01:20", Piscina: "01:30", Spawn: "01:40", Terminal: "01:50" } },
         { id: "UQT3_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "02:00", Spawn: "02:10", Piscina: "02:20", Esquinas: "02:30", Campamento: "02:40", Playa: "02:50" } },
@@ -373,7 +394,7 @@
         { id: "UQT23_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "22:00", Spawn: "22:10", Piscina: "22:20", Esquinas: "20:30", Campamento: "19:40", Playa: "20:50" } },
         { id: "UQT24_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "23:00", Campamento: "23:10", Esquinas: "23:20", Piscina: "23:30", Spawn: "21:40", Terminal: "23:50" } },
 
-        // FINES DE SEMANA Y FERIADOS (IMAGEN 1)
+        // FINES DE SEMANA Y FERIADOS
         { id: "UQT1_SDF", tipo: "Sab-Dom-Fer", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "00:00", Spawn: "06:10", Piscina: "06:20", Esquinas: "06:30", Campamento: "06:40", Playa: "06:50" } },
         { id: "UQT6_SDF", tipo: "Sab-Dom-Fer", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "05:00", Campamento: "05:10", Esquinas: "05:20", Piscina: "05:30", Spawn: "05:40", Terminal: "05:50" } },
         { id: "UQT7_SDF", tipo: "Sab-Dom-Fer", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "06:00", Spawn: "06:10", Piscina: "06:20", Esquinas: "06:30", Campamento: "06:40", Playa: "06:50" } },
@@ -393,7 +414,7 @@
         });
       }
 
-      alert("¡Todos los servicios predeterminados fueron cargados en Firebase exitosamente!");
+      alert("¡Todos los servicios predeterminados fueron cargados exitosamente!");
     };
 
     // Adro: Crear cuenta de Trabajador
@@ -420,7 +441,7 @@
       loadAdroStats();
     };
 
-    // Adro: Estadísticas de Chofer que más inició sesión
+    // Adro: Estadísticas de Accesos
     async function loadAdroStats() {
       const q = query(collection(db, "usuarios"), orderBy("loginsCount", "desc"), limit(1));
       const snap = await getDocs(q);
