@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UQT S.A. - Admin & Panel Adro</title>
+  <style>
+    :root {
+      --bg: #031b33;
+      --card-bg: #072a4a;
+      --green: #22c55e;
+      --border: #1e4976;
+      --text: #ffffff;
+      --text-muted: #94a3b8;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 15px;
+    }
+
+    .container {
+      max-width: 550px;
+      margin: 20px auto;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    h1, h2 { color: var(--green); margin-top: 0; }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: white;
+      box-sizing: border-box;
+    }
+
+    button {
+      background-color: var(--green);
+      color: #031b33;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 18px;
+      border: none;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hidden { display: none; }
+
+    .stat-box {
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid var(--green);
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- LOGIN FORM -->
+    <div id="section-login" class="card">
+      <h1>¡Buenas! <span id="user-display-name"></span></h1>
+      <p style="color: var(--text-muted);">Iniciar sesión como administrador de UQT</p>
+
+      <label for="login-id">ID de Trabajador:</label>
+      <input type="text" id="login-id" placeholder="Ej: 1001">
+
+      <label for="login-pass">Clave:</label>
+      <input type="password" id="login-pass" placeholder="••••••••">
+
+      <button id="btn-login">Iniciar Sesión</button>
+      
+      <p style="text-align: center; margin-top: 15px; font-size: 0.85rem;">
+        ¿No te iniciaste? <a href="#" id="toggle-register" style="color: var(--green);">Crea una cuenta</a>.
+      </p>
+    </div>
+
+    <!-- REGISTRO FORM -->
+    <div id="section-register" class="card hidden">
+      <h1>Crear Cuenta Trabajador UQT</h1>
+
+      <label for="reg-id">ID de Trabajador:</label>
+      <input type="text" id="reg-id" placeholder="Ej: 1002">
+
+      <label for="reg-nombre">Nombre y Apellido:</label>
+      <input type="text" id="reg-nombre" placeholder="Ej: Juan Pérez">
+
+      <label for="reg-pass">Clave de acceso:</label>
+      <input type="password" id="reg-pass" placeholder="••••••••">
+
+      <button id="btn-register">Registrarse e Iniciar</button>
+      
+      <p style="text-align: center; margin-top: 15px; font-size: 0.85rem;">
+        <a href="#" id="toggle-login" style="color: var(--green);">Volver al inicio de sesión</a>
+      </p>
+    </div>
+
+    <!-- PANEL ADMIN (Choferes / Inspectores) -->
+    <div id="section-admin" class="card hidden">
+      <h2>⚙️ Panel de Administración UQT</h2>
+
+      <!-- Modo de Horarios Actuales -->
+      <label for="select-esquema-actual">Seleccionar esquema de horarios actuales:</label>
+      <select id="select-esquema-actual">
+        <option value="Lun-Vie">Lunes a Viernes</option>
+        <option value="Sab-Dom-Fer">Sábados, Domingos y Feriados</option>
+        <option value="Sin-Servicios">🔴 Sin Servicios (Interrumpido)</option>
+      </select>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+
+      <!-- Cargar nuevo horario -->
+      <h3>➕ Agregar / Editar Servicio</h3>
+      
+      <div class="grid-2">
+        <div>
+          <label for="h-id">ID del Servicio:</label>
+          <input type="text" id="h-id" placeholder="Ej: UQT1">
+        </div>
+        <div>
+          <label for="h-tipo">Es un servicio de:</label>
+          <select id="h-tipo">
+            <option value="Lun-Vie">Lun - Vie</option>
+            <option value="Sab-Dom-Fer">Sáb - Dom - Fer</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="h-sentido">Sentido:</label>
+      <select id="h-sentido">
+        <option value="Playa">Hacia Playa</option>
+        <option value="Terminal">Hacia Terminal</option>
+      </select>
+
+      <div class="grid-2">
+        <div><label>Desde (Terminal):</label><input type="time" id="h-p1"></div>
+        <div><label>Parada 1 (Spawn):</label><input type="time" id="h-p2"></div>
+        <div><label>Parada 2 (Piscina):</label><input type="time" id="h-p3"></div>
+        <div><label>Parada 3 (Esquinas):</label><input type="time" id="h-p4"></div>
+        <div><label>Parada 4 (Campamento):</label><input type="time" id="h-p5"></div>
+        <div><label>Fin (Playa):</label><input type="time" id="h-p6"></div>
+      </div>
+
+      <button id="btn-save-horario">Guardar Servicio</button>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+
+      <!-- Estado Terminal -->
+      <h3>🏢 Estado Terminal Brookhaven</h3>
+      <label for="term-estado">Estado de la Terminal:</label>
+      <input type="text" id="term-estado" placeholder="Ej: Abierta / En Obras">
+
+      <label for="term-plat">Hoy el 31A para en plataformas:</label>
+      <input type="text" id="term-plat" placeholder="Ej: 1 y 2 / Plataforma central">
+
+      <button id="btn-save-terminal">Actualizar Terminal y Servicio</button>
+    </div>
+
+    <!-- PANEL ADRO (Súper Administrador Maestro) -->
+    <div id="section-adro" class="card hidden" style="border-color: #eab308;">
+      <h2 style="color: #eab308;">👑 Panel Adro (Control de Personal)</h2>
+
+      <h3>Agregar / Modificar Trabajador:</h3>
+      <label for="adro-id">ID Trabajador:</label>
+      <input type="text" id="adro-id" placeholder="ID único">
+
+      <label for="adro-nombre">Nombre:</label>
+      <input type="text" id="adro-nombre" placeholder="Nombre completo">
+
+      <label for="adro-pass">Clave de trabajador:</label>
+      <input type="password" id="adro-pass" placeholder="Clave">
+
+      <button id="btn-adro-adduser" style="background-color: #eab308; color: black;">Guardar Trabajador</button>
+
+      <div class="stat-box">
+        <h4>📊 Estadísticas de Accesos:</h4>
+        <p id="top-worker-info">Cargando datos de inicio de sesión...</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, increment, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCqxQMrZatu32xnJAkVrrFLoLXNymJeH3A",
+      authDomain: "uqtkyros.firebaseapp.com",
+      projectId: "uqtkyros",
+      storageBucket: "uqtkyros.firebasestorage.app",
+      messagingSenderId: "209955691423",
+      appId: "1:209955691423:web:916e78851d938f2f537baa",
+      measurementId: "G-Z31MPBSJS5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+
+    // Conmutadores de vista Registro / Login
+    document.getElementById("toggle-register").onclick = () => {
+      document.getElementById("section-login").classList.add("hidden");
+      document.getElementById("section-register").classList.remove("hidden");
+    };
+
+    document.getElementById("toggle-login").onclick = () => {
+      document.getElementById("section-register").classList.add("hidden");
+      document.getElementById("section-login").classList.remove("hidden");
+    };
+
+    // Iniciar Sesión
+    document.getElementById("btn-login").onclick = async () => {
+      const id = document.getElementById("login-id").value.trim();
+      const pass = document.getElementById("login-pass").value;
+
+      if (!id || !pass) return alert("Completa todos los campos");
+
+      const userDoc = await getDoc(doc(db, "usuarios", id));
+      if (userDoc.exists() && userDoc.data().pass === pass) {
+        currentUser = userDoc.data();
+        
+        // Incrementar contador de login
+        await updateDoc(doc(db, "usuarios", id), {
+          loginsCount: increment(1)
+        });
+
+        loadDashboard();
+      } else {
+        alert("ID de trabajador o clave incorrectos.");
+      }
+    };
+
+    // Registrar Usuario
+    document.getElementById("btn-register").onclick = async () => {
+      const id = document.getElementById("reg-id").value.trim();
+      const nombre = document.getElementById("reg-nombre").value.trim();
+      const pass = document.getElementById("reg-pass").value;
+
+      if (!id || !nombre || !pass) return alert("Completa todos los campos");
+
+      await setDoc(doc(db, "usuarios", id), {
+        idTrabajador: id,
+        nombre: nombre,
+        pass: pass,
+        loginsCount: 1
+      });
+
+      currentUser = { idTrabajador: id, nombre: nombre };
+      loadDashboard();
+    };
+
+    // Cargar Panel tras Autenticación
+    async function loadDashboard() {
+      document.getElementById("section-login").classList.add("hidden");
+      document.getElementById("section-register").classList.add("hidden");
+      document.getElementById("section-admin").classList.remove("hidden");
+
+      // Si el usuario registrado es Adro
+      if (currentUser.idTrabajador.toLowerCase() === "adro" || currentUser.nombre.toLowerCase().includes("adro")) {
+        document.getElementById("section-adro").classList.remove("hidden");
+        loadAdroStats();
+      }
+    }
+
+    // Guardar Servicio de Horario
+    document.getElementById("btn-save-horario").onclick = async () => {
+      const id = document.getElementById("h-id").value.trim();
+      if (!id) return alert("Ingresa el ID del servicio (ej: UQT1)");
+
+      await setDoc(doc(db, "horarios", id), {
+        tipo: document.getElementById("h-tipo").value,
+        sentido: document.getElementById("h-sentido").value,
+        paradas: {
+          Terminal: document.getElementById("h-p1").value,
+          Spawn: document.getElementById("h-p2").value,
+          Piscina: document.getElementById("h-p3").value,
+          Esquinas: document.getElementById("h-p4").value,
+          Campamento: document.getElementById("h-p5").value,
+          Playa: document.getElementById("h-p6").value
+        }
+      });
+
+      alert("¡Servicio " + id + " guardado con éxito!");
+    };
+
+    // Guardar Estado Terminal
+    document.getElementById("btn-save-terminal").onclick = async () => {
+      await setDoc(doc(db, "uqt_config", "general"), {
+        estado31A: document.getElementById("select-esquema-actual").value === "Sin-Servicios" ? "Cancelado 🔴" : "Normal 🟢",
+        estadoTerminal: document.getElementById("term-estado").value || "Abierta",
+        plataformas: document.getElementById("term-plat").value || "__"
+      }, { merge: true });
+
+      alert("¡Configuración de Terminal actualizada!");
+    };
+
+    // Adro: Agregar Usuario
+    document.getElementById("btn-adro-adduser").onclick = async () => {
+      const id = document.getElementById("adro-id").value.trim();
+      const nombre = document.getElementById("adro-nombre").value.trim();
+      const pass = document.getElementById("adro-pass").value;
+
+      if (!id || !nombre || !pass) return alert("Completa los datos del trabajador");
+
+      await setDoc(doc(db, "usuarios", id), {
+        idTrabajador: id,
+        nombre: nombre,
+        pass: pass,
+        loginsCount: 0
+      });
+
+      alert("Trabajador " + nombre + " agregado con éxito");
+      loadAdroStats();
+    };
+
+    // Adro: Estadísticas de Chofer que más inició sesión
+    async function loadAdroStats() {
+      const q = query(collection(db, "usuarios"), orderBy("loginsCount", "desc"), limit(1));
+      const snap = await getDocs(q);
+
+      const infoBox = document.getElementById("top-worker-info");
+      if (!snap.empty) {
+        const topUser = snap.docs[0].data();
+        infoBox.innerHTML = `El trabajador que más inició sesión fue <strong>${topUser.nombre}</strong> (ID: ${topUser.idTrabajador}) iniciando sesión <strong>${topUser.loginsCount || 0}</strong> veces.`;
+      } else {
+        infoBox.innerText = "Aún no hay registros de accesos.";
+      }
+    }
+  </script>
+</body>
+</html>
