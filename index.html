@@ -87,45 +87,21 @@
 
   <div class="container">
 
-    <!-- LOGIN FORM -->
+    <!-- FORMULARIO DE INICIO DE SESIÓN -->
     <div id="section-login" class="card">
-      <h1>¡Buenas! <span id="user-display-name"></span></h1>
+      <h1>¡Buenas! 🚌</h1>
       <p style="color: var(--text-muted);">Iniciar sesión como administrador de UQT</p>
 
       <label for="login-id">ID de Trabajador:</label>
-      <input type="text" id="login-id" placeholder="Ej: 1001">
+      <input type="text" id="login-id" placeholder="Ej: 4001">
 
       <label for="login-pass">Clave:</label>
       <input type="password" id="login-pass" placeholder="••••••••">
 
       <button id="btn-login">Iniciar Sesión</button>
-      
-      <p style="text-align: center; margin-top: 15px; font-size: 0.85rem;">
-        ¿No te iniciaste? <a href="#" id="toggle-register" style="color: var(--green);">Crea una cuenta</a>.
-      </p>
     </div>
 
-    <!-- REGISTRO FORM -->
-    <div id="section-register" class="card hidden">
-      <h1>Crear Cuenta Trabajador UQT</h1>
-
-      <label for="reg-id">ID de Trabajador:</label>
-      <input type="text" id="reg-id" placeholder="Ej: 1002">
-
-      <label for="reg-nombre">Nombre y Apellido:</label>
-      <input type="text" id="reg-nombre" placeholder="Ej: Juan Pérez">
-
-      <label for="reg-pass">Clave de acceso:</label>
-      <input type="password" id="reg-pass" placeholder="••••••••">
-
-      <button id="btn-register">Registrarse e Iniciar</button>
-      
-      <p style="text-align: center; margin-top: 15px; font-size: 0.85rem;">
-        <a href="#" id="toggle-login" style="color: var(--green);">Volver al inicio de sesión</a>
-      </p>
-    </div>
-
-    <!-- PANEL ADMIN (Choferes / Inspectores) -->
+    <!-- PANEL ADMIN (Choferes e Inspectores) -->
     <div id="section-admin" class="card hidden">
       <h2>⚙️ Panel de Administración UQT</h2>
 
@@ -186,21 +162,21 @@
       <button id="btn-save-terminal">Actualizar Terminal y Servicio</button>
     </div>
 
-    <!-- PANEL ADRO (Súper Administrador Maestro) -->
+    <!-- PANEL ADRO (EXCLUSIVO ID 4001) -->
     <div id="section-adro" class="card hidden" style="border-color: #eab308;">
       <h2 style="color: #eab308;">👑 Panel Adro (Control de Personal)</h2>
 
-      <h3>Agregar / Modificar Trabajador:</h3>
+      <h3>Crear / Modificar Cuenta de Trabajador:</h3>
       <label for="adro-id">ID Trabajador:</label>
-      <input type="text" id="adro-id" placeholder="ID único">
+      <input type="text" id="adro-id" placeholder="Ej: 1002">
 
-      <label for="adro-nombre">Nombre:</label>
+      <label for="adro-nombre">Nombre y Apellido:</label>
       <input type="text" id="adro-nombre" placeholder="Nombre completo">
 
       <label for="adro-pass">Clave de trabajador:</label>
-      <input type="password" id="adro-pass" placeholder="Clave">
+      <input type="password" id="adro-pass" placeholder="Clave de acceso">
 
-      <button id="btn-adro-adduser" style="background-color: #eab308; color: black;">Guardar Trabajador</button>
+      <button id="btn-adro-adduser" style="background-color: #eab308; color: black;">Crear Cuenta de Trabajador</button>
 
       <div class="stat-box">
         <h4>📊 Estadísticas de Accesos:</h4>
@@ -229,17 +205,6 @@
 
     let currentUser = null;
 
-    // Conmutadores de vista Registro / Login
-    document.getElementById("toggle-register").onclick = () => {
-      document.getElementById("section-login").classList.add("hidden");
-      document.getElementById("section-register").classList.remove("hidden");
-    };
-
-    document.getElementById("toggle-login").onclick = () => {
-      document.getElementById("section-register").classList.add("hidden");
-      document.getElementById("section-login").classList.remove("hidden");
-    };
-
     // Iniciar Sesión
     document.getElementById("btn-login").onclick = async () => {
       const id = document.getElementById("login-id").value.trim();
@@ -262,33 +227,13 @@
       }
     };
 
-    // Registrar Usuario
-    document.getElementById("btn-register").onclick = async () => {
-      const id = document.getElementById("reg-id").value.trim();
-      const nombre = document.getElementById("reg-nombre").value.trim();
-      const pass = document.getElementById("reg-pass").value;
-
-      if (!id || !nombre || !pass) return alert("Completa todos los campos");
-
-      await setDoc(doc(db, "usuarios", id), {
-        idTrabajador: id,
-        nombre: nombre,
-        pass: pass,
-        loginsCount: 1
-      });
-
-      currentUser = { idTrabajador: id, nombre: nombre };
-      loadDashboard();
-    };
-
     // Cargar Panel tras Autenticación
     async function loadDashboard() {
       document.getElementById("section-login").classList.add("hidden");
-      document.getElementById("section-register").classList.add("hidden");
       document.getElementById("section-admin").classList.remove("hidden");
 
-      // Si el usuario registrado es Adro
-      if (currentUser.idTrabajador.toLowerCase() === "adro" || currentUser.nombre.toLowerCase().includes("adro")) {
+      // Acceso exclusivo al Panel Adro solo para el ID 4001
+      if (currentUser.idTrabajador === "4001") {
         document.getElementById("section-adro").classList.remove("hidden");
         loadAdroStats();
       }
@@ -326,7 +271,7 @@
       alert("¡Configuración de Terminal actualizada!");
     };
 
-    // Adro: Agregar Usuario
+    // Adro: Crear cuenta de Trabajador
     document.getElementById("btn-adro-adduser").onclick = async () => {
       const id = document.getElementById("adro-id").value.trim();
       const nombre = document.getElementById("adro-nombre").value.trim();
@@ -341,7 +286,13 @@
         loginsCount: 0
       });
 
-      alert("Trabajador " + nombre + " agregado con éxito");
+      alert("Trabajador " + nombre + " (ID: " + id + ") creado con éxito.");
+      
+      // Limpiar campos
+      document.getElementById("adro-id").value = "";
+      document.getElementById("adro-nombre").value = "";
+      document.getElementById("adro-pass").value = "";
+
       loadAdroStats();
     };
 
