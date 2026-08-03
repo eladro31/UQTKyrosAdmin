@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UQT S.A. - Admin & Panel Adro</title>
+  <title>UQT S.A. - Admin v1</title>
   <style>
     :root {
       --bg: #031b33;
@@ -87,12 +87,83 @@
 
     .hidden { display: none; }
 
+    .text-center { text-align: center; }
+
     .stat-box {
       background: rgba(34, 197, 94, 0.1);
       border: 1px solid var(--green);
       padding: 12px;
       border-radius: 6px;
       margin-top: 10px;
+    }
+
+    /* ESTILOS PANTALLA WINDOWS & HEADER SUPERIOR */
+    .win-avatar {
+      font-size: 3.5rem;
+      background-color: var(--bg);
+      width: 90px;
+      height: 90px;
+      line-height: 90px;
+      border-radius: 50%;
+      margin: 0 auto;
+      border: 2px solid var(--green);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .win-details {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 15px;
+      max-width: 250px;
+      margin: 0 auto 20px auto;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+
+    .win-details p {
+      margin: 4px 0;
+      color: var(--text-muted);
+    }
+
+    .win-details strong {
+      color: var(--text);
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(34, 197, 94, 0.2);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .top-user-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+
+    .user-id-tag {
+      background-color: var(--card-bg);
+      border: 1px solid var(--green);
+      color: var(--green);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 0.85rem;
     }
   </style>
 </head>
@@ -114,8 +185,29 @@
       <button id="btn-login">Iniciar Sesión</button>
     </div>
 
+    <!-- PANTALLA TRANSICIÓN TIPO WINDOWS -->
+    <div id="section-welcome" class="card hidden text-center" style="padding: 40px 20px;">
+      <div class="win-avatar">👤</div>
+      <h2 id="win-user-name" style="font-size: 1.8rem; margin: 15px 0 5px 0;">¡Buenas, Chofer!</h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">Iniciando sesión en la red UQT...</p>
+
+      <div class="win-details">
+        <p><strong>ID:</strong> <span id="win-user-id">----</span></p>
+        <p><strong>Clave:</strong> ••••••••</p>
+      </div>
+
+      <div class="spinner"></div>
+    </div>
+
     <!-- PANEL ADMIN (Choferes e Inspectores) -->
     <div id="section-admin" class="card hidden">
+      
+      <!-- BARRA SUPERIOR DE USUARIO -->
+      <div class="top-user-bar">
+        <span>👤 <strong id="top-user-name">Nombre</strong></span>
+        <span class="user-id-tag">ID: <span id="top-user-id">----</span></span>
+      </div>
+
       <h2>⚙️ Panel de Administración UQT</h2>
 
       <!-- Estado General del Servicio -->
@@ -252,7 +344,7 @@
 
     let currentUser = null;
 
-    // Iniciar Sesión
+    // Iniciar Sesión con Pantalla Windows
     document.getElementById("btn-login").onclick = async () => {
       const id = document.getElementById("login-id").value.trim();
       const pass = document.getElementById("login-pass").value;
@@ -267,16 +359,30 @@
           loginsCount: increment(1)
         });
 
-        loadDashboard();
+        // Mostrar pantalla intermedia tipo Windows
+        document.getElementById("section-login").classList.add("hidden");
+        document.getElementById("win-user-name").innerText = `¡Buenas, ${currentUser.nombre || 'Trabajador'}!`;
+        document.getElementById("win-user-id").innerText = currentUser.idTrabajador || id;
+        document.getElementById("section-welcome").classList.remove("hidden");
+
+        // Transición de 2 segundos al Panel Admin
+        setTimeout(() => {
+          document.getElementById("section-welcome").classList.add("hidden");
+          loadDashboard();
+        }, 2000);
+
       } else {
         alert("ID de trabajador o clave incorrectos.");
       }
     };
 
-    // Cargar Panel tras Autenticación
+    // Cargar Panel tras la Transición
     async function loadDashboard() {
-      document.getElementById("section-login").classList.add("hidden");
       document.getElementById("section-admin").classList.remove("hidden");
+
+      // Datos de la barra superior
+      document.getElementById("top-user-name").innerText = currentUser.nombre || "Trabajador";
+      document.getElementById("top-user-id").innerText = currentUser.idTrabajador || "----";
 
       // Cargar configuración actual en el selector
       const configDoc = await getDoc(doc(db, "uqt_config", "general"));
