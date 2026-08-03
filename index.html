@@ -10,6 +10,7 @@
       --card-bg: #072a4a;
       --green: #22c55e;
       --red: #ef4444;
+      --yellow: #eab308;
       --border: #1e4976;
       --text: #ffffff;
       --text-muted: #94a3b8;
@@ -70,6 +71,11 @@
     .btn-danger {
       background-color: var(--red);
       color: white;
+    }
+
+    .btn-warning {
+      background-color: var(--yellow);
+      color: #031b33;
     }
 
     .grid-2 {
@@ -138,29 +144,49 @@
         </div>
       </div>
 
-      <label for="h-sentido">Sentido:</label>
-      <select id="h-sentido">
-        <option value="Playa">Hacia Playa</option>
-        <option value="Terminal">Hacia Terminal</option>
-      </select>
+      <div class="grid-2">
+        <div>
+          <label for="h-sentido">Sentido:</label>
+          <select id="h-sentido">
+            <option value="Playa">Hacia Playa</option>
+            <option value="Terminal">Hacia Terminal</option>
+          </select>
+        </div>
+        <div>
+          <label for="h-estado">Estado del Servicio:</label>
+          <select id="h-estado">
+            <option value="Normal 🟢">Normal 🟢</option>
+            <option value="Demorado 🟡">Demorado 🟡</option>
+            <option value="Cancelado 🔴">Cancelado 🔴</option>
+            <option value="En Camino 🚌">En Camino 🚌</option>
+          </select>
+        </div>
+      </div>
 
       <div class="grid-2">
-        <div><label>Desde (Terminal):</label><input type="time" id="h-p1"></div>
-        <div><label>Parada 1 (Spawn):</label><input type="time" id="h-p2"></div>
-        <div><label>Parada 2 (Piscina):</label><input type="time" id="h-p3"></div>
-        <div><label>Parada 3 (Esquinas):</label><input type="time" id="h-p4"></div>
-        <div><label>Parada 4 (Campamento):</label><input type="time" id="h-p5"></div>
-        <div><label>Fin (Playa):</label><input type="time" id="h-p6"></div>
+        <div><label>Parada 1 (Terminal / Playa):</label><input type="time" id="h-p1"></div>
+        <div><label>Parada 2:</label><input type="time" id="h-p2"></div>
+        <div><label>Parada 3:</label><input type="time" id="h-p3"></div>
+        <div><label>Parada 4:</label><input type="time" id="h-p4"></div>
+        <div><label>Parada 5:</label><input type="time" id="h-p5"></div>
+        <div><label>Parada 6 (Playa / Terminal):</label><input type="time" id="h-p6"></div>
       </div>
 
       <button id="btn-save-horario">Guardar Servicio</button>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
 
+      <!-- Carga inicial por defecto -->
+      <h3>⚡ Carga Inicial por Defecto</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">Restablece la grilla de servicios UQT1 a UQT24 con los horarios oficiales del cronograma.</p>
+      <button id="btn-seed-horarios" class="btn-warning">Cargar Horarios por Defecto (Imágenes)</button>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+
       <!-- Eliminar horario -->
       <h3 style="color: var(--red);">🗑️ Eliminar Servicio</h3>
       <label for="h-delete-id">ID del Servicio a eliminar:</label>
-      <input type="text" id="h-delete-id" placeholder="Ej: UQT1">
+      <input type="text" id="h-delete-id" placeholder="Ej: UQT1_LunVie">
       <button id="btn-delete-horario" class="btn-danger">Eliminar Servicio</button>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
@@ -168,7 +194,12 @@
       <!-- Estado Terminal -->
       <h3>🏢 Estado Terminal Brookhaven</h3>
       <label for="term-estado">Estado de la Terminal:</label>
-      <input type="text" id="term-estado" placeholder="Ej: Abierta / En Obras">
+      <select id="term-estado">
+        <option value="Abierta 🟢">Abierta 🟢</option>
+        <option value="Cerrada 🔴">Cerrada 🔴</option>
+        <option value="En Obras 🟡">En Obras 🟡</option>
+        <option value="Operaciones Reducidas 🟠">Operaciones Reducidas 🟠</option>
+      </select>
 
       <label for="term-plat">Hoy el 31A para en plataformas:</label>
       <input type="text" id="term-plat" placeholder="Ej: 1 y 2 / Plataforma central">
@@ -230,7 +261,6 @@
       if (userDoc.exists() && userDoc.data().pass === pass) {
         currentUser = userDoc.data();
         
-        // Incrementar contador de login
         await updateDoc(doc(db, "usuarios", id), {
           loginsCount: increment(1)
         });
@@ -246,7 +276,6 @@
       document.getElementById("section-login").classList.add("hidden");
       document.getElementById("section-admin").classList.remove("hidden");
 
-      // Acceso exclusivo al Panel Adro solo para el ID 4001
       if (currentUser.idTrabajador === "4001") {
         document.getElementById("section-adro").classList.remove("hidden");
         loadAdroStats();
@@ -258,16 +287,26 @@
       const id = document.getElementById("h-id").value.trim();
       if (!id) return alert("Ingresa el ID del servicio (ej: UQT1)");
 
+      const sentido = document.getElementById("h-sentido").value;
+
       await setDoc(doc(db, "horarios", id), {
         tipo: document.getElementById("h-tipo").value,
-        sentido: document.getElementById("h-sentido").value,
-        paradas: {
+        sentido: sentido,
+        estado: document.getElementById("h-estado").value,
+        paradas: sentido === "Playa" ? {
           Terminal: document.getElementById("h-p1").value,
           Spawn: document.getElementById("h-p2").value,
           Piscina: document.getElementById("h-p3").value,
           Esquinas: document.getElementById("h-p4").value,
           Campamento: document.getElementById("h-p5").value,
           Playa: document.getElementById("h-p6").value
+        } : {
+          Playa: document.getElementById("h-p1").value,
+          Campamento: document.getElementById("h-p2").value,
+          Esquinas: document.getElementById("h-p3").value,
+          Piscina: document.getElementById("h-p4").value,
+          Spawn: document.getElementById("h-p5").value,
+          Terminal: document.getElementById("h-p6").value
         }
       });
 
@@ -298,11 +337,63 @@
     document.getElementById("btn-save-terminal").onclick = async () => {
       await setDoc(doc(db, "uqt_config", "general"), {
         estado31A: document.getElementById("select-esquema-actual").value === "Sin-Servicios" ? "Cancelado 🔴" : "Normal 🟢",
-        estadoTerminal: document.getElementById("term-estado").value || "Abierta",
+        estadoTerminal: document.getElementById("term-estado").value,
         plataformas: document.getElementById("term-plat").value || "__"
       }, { merge: true });
 
       alert("¡Configuración de Terminal actualizada!");
+    };
+
+    // Cargar Servicios por Defecto (Imágenes)
+    document.getElementById("btn-seed-horarios").onclick = async () => {
+      if (!confirm("Esto cargará la lista predeterminada de servicios de Lunes a Viernes y Fin de Semana. ¿Continuar?")) return;
+
+      const serviciosDefecto = [
+        // LUNES A VIERNES (IMAGEN 2)
+        { id: "UQT1_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "00:00", Spawn: "02:10", Piscina: "02:20", Esquinas: "02:30", Campamento: "02:40", Playa: "04:50" } },
+        { id: "UQT2_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "01:00", Campamento: "01:10", Esquinas: "01:20", Piscina: "01:30", Spawn: "01:40", Terminal: "01:50" } },
+        { id: "UQT3_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "02:00", Spawn: "02:10", Piscina: "02:20", Esquinas: "02:30", Campamento: "02:40", Playa: "02:50" } },
+        { id: "UQT4_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "03:00", Campamento: "03:10", Esquinas: "03:20", Piscina: "03:30", Spawn: "03:40", Terminal: "03:50" } },
+        { id: "UQT5_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "04:00", Spawn: "04:10", Piscina: "06:20", Esquinas: "04:30", Campamento: "04:40", Playa: "04:50" } },
+        { id: "UQT6_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "05:00", Campamento: "05:10", Esquinas: "06:20", Piscina: "06:30", Spawn: "03:40", Terminal: "05:50" } },
+        { id: "UQT7_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "06:00", Spawn: "06:10", Piscina: "06:20", Esquinas: "06:30", Campamento: "06:40", Playa: "06:50" } },
+        { id: "UQT8_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "07:00", Campamento: "07:10", Esquinas: "07:20", Piscina: "07:30", Spawn: "07:40", Terminal: "07:50" } },
+        { id: "UQT9_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "08:00", Spawn: "06:10", Piscina: "06:20", Esquinas: "06:30", Campamento: "08:40", Playa: "06:50" } },
+        { id: "UQT10_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "09:00", Campamento: "09:10", Esquinas: "09:20", Piscina: "06:30", Spawn: "08:40", Terminal: "09:50" } },
+        { id: "UQT11_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "10:00", Spawn: "10:10", Piscina: "10:20", Esquinas: "10:30", Campamento: "10:50", Playa: "10:50" } },
+        { id: "UQT12_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "11:00", Campamento: "11:10", Esquinas: "11:20", Piscina: "11:30", Spawn: "11:40", Terminal: "11:50" } },
+        { id: "UQT13_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "12:00", Spawn: "12:10", Piscina: "12:20", Esquinas: "12:30", Campamento: "12:40", Playa: "12:50" } },
+        { id: "UQT14_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "13:00", Campamento: "13:10", Esquinas: "13:20", Piscina: "13:30", Spawn: "13:40", Terminal: "13:50" } },
+        { id: "UQT15_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "14:00", Spawn: "14:10", Piscina: "14:20", Esquinas: "14:30", Campamento: "14:40", Playa: "14:50" } },
+        { id: "UQT16_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "15:00", Campamento: "15:10", Esquinas: "16:20", Piscina: "16:30", Spawn: "15:40", Terminal: "15:50" } },
+        { id: "UQT17_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "16:00", Spawn: "16:10", Piscina: "16:30", Esquinas: "16:40", Campamento: "16:40", Playa: "16:50" } },
+        { id: "UQT18_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "17:00", Campamento: "17:10", Esquinas: "17:20", Piscina: "17:40", Spawn: "17:40", Terminal: "17:50" } },
+        { id: "UQT19_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "18:00", Spawn: "16:10", Piscina: "16:20", Esquinas: "20:30", Campamento: "19:40", Playa: "20:50" } },
+        { id: "UQT20_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "19:00", Campamento: "19:10", Esquinas: "21:20", Piscina: "21:30", Spawn: "21:40", Terminal: "21:50" } },
+        { id: "UQT23_LV", tipo: "Lun-Vie", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "22:00", Spawn: "22:10", Piscina: "22:20", Esquinas: "20:30", Campamento: "19:40", Playa: "20:50" } },
+        { id: "UQT24_LV", tipo: "Lun-Vie", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "23:00", Campamento: "23:10", Esquinas: "23:20", Piscina: "23:30", Spawn: "21:40", Terminal: "23:50" } },
+
+        // FINES DE SEMANA Y FERIADOS (IMAGEN 1)
+        { id: "UQT1_SDF", tipo: "Sab-Dom-Fer", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "00:00", Spawn: "06:10", Piscina: "06:20", Esquinas: "06:30", Campamento: "06:40", Playa: "06:50" } },
+        { id: "UQT6_SDF", tipo: "Sab-Dom-Fer", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "05:00", Campamento: "05:10", Esquinas: "05:20", Piscina: "05:30", Spawn: "05:40", Terminal: "05:50" } },
+        { id: "UQT7_SDF", tipo: "Sab-Dom-Fer", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "06:00", Spawn: "06:10", Piscina: "06:20", Esquinas: "06:30", Campamento: "06:40", Playa: "06:50" } },
+        { id: "UQT12_SDF", tipo: "Sab-Dom-Fer", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "11:00", Campamento: "11:10", Esquinas: "11:20", Piscina: "11:30", Spawn: "11:40", Terminal: "11:50" } },
+        { id: "UQT13_SDF", tipo: "Sab-Dom-Fer", sentido: "Playa", estado: "Normal 🟢", paradas: { Terminal: "12:00", Spawn: "12:10", Piscina: "12:20", Esquinas: "12:30", Campamento: "12:40", Playa: "12:50" } },
+        { id: "UQT18_SDF", tipo: "Sab-Dom-Fer", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "17:00", Campamento: "17:10", Esquinas: "17:20", Piscina: "17:30", Spawn: "17:40", Terminal: "17:50" } },
+        { id: "UQT20_SDF", tipo: "Sab-Dom-Fer", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "19:00", Campamento: "19:10", Esquinas: "19:20", Piscina: "19:30", Spawn: "19:40", Terminal: "19:50" } },
+        { id: "UQT24_SDF", tipo: "Sab-Dom-Fer", sentido: "Terminal", estado: "Normal 🟢", paradas: { Playa: "23:00", Campamento: "23:10", Esquinas: "23:20", Piscina: "23:30", Spawn: "23:40", Terminal: "23:50" } }
+      ];
+
+      for (const item of serviciosDefecto) {
+        await setDoc(doc(db, "horarios", item.id), {
+          tipo: item.tipo,
+          sentido: item.sentido,
+          estado: item.estado,
+          paradas: item.paradas
+        });
+      }
+
+      alert("¡Todos los servicios predeterminados fueron cargados en Firebase exitosamente!");
     };
 
     // Adro: Crear cuenta de Trabajador
@@ -322,7 +413,6 @@
 
       alert("Trabajador " + nombre + " (ID: " + id + ") creado con éxito.");
       
-      // Limpiar campos
       document.getElementById("adro-id").value = "";
       document.getElementById("adro-nombre").value = "";
       document.getElementById("adro-pass").value = "";
