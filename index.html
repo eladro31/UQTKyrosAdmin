@@ -9,6 +9,7 @@
       --bg: #031b33;
       --card-bg: #072a4a;
       --green: #22c55e;
+      --red: #ef4444;
       --border: #1e4976;
       --text: #ffffff;
       --text-muted: #94a3b8;
@@ -35,7 +36,7 @@
       margin-bottom: 20px;
     }
 
-    h1, h2 { color: var(--green); margin-top: 0; }
+    h1, h2, h3 { color: var(--green); margin-top: 0; }
 
     label {
       display: block;
@@ -65,6 +66,11 @@
     }
 
     button:hover { opacity: 0.9; }
+
+    .btn-danger {
+      background-color: var(--red);
+      color: white;
+    }
 
     .grid-2 {
       display: grid;
@@ -151,6 +157,14 @@
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
 
+      <!-- Eliminar horario -->
+      <h3 style="color: var(--red);">🗑️ Eliminar Servicio</h3>
+      <label for="h-delete-id">ID del Servicio a eliminar:</label>
+      <input type="text" id="h-delete-id" placeholder="Ej: UQT1">
+      <button id="btn-delete-horario" class="btn-danger">Eliminar Servicio</button>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+
       <!-- Estado Terminal -->
       <h3>🏢 Estado Terminal Brookhaven</h3>
       <label for="term-estado">Estado de la Terminal:</label>
@@ -188,7 +202,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc, updateDoc, increment, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, increment, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCqxQMrZatu32xnJAkVrrFLoLXNymJeH3A",
@@ -258,6 +272,26 @@
       });
 
       alert("¡Servicio " + id + " guardado con éxito!");
+    };
+
+    // Eliminar Servicio de Horario
+    document.getElementById("btn-delete-horario").onclick = async () => {
+      const id = document.getElementById("h-delete-id").value.trim();
+      if (!id) return alert("Ingresa el ID del servicio a eliminar");
+
+      const confirmDelete = confirm("¿Estás seguro de que querés eliminar el servicio " + id + "?");
+      if (!confirmDelete) return;
+
+      const docRef = doc(db, "horarios", id);
+      const docSnap = await getDoc(docRef);
+
+      if (docSnap.exists()) {
+        await deleteDoc(docRef);
+        alert("¡Servicio " + id + " eliminado con éxito!");
+        document.getElementById("h-delete-id").value = "";
+      } else {
+        alert("El servicio " + id + " no existe.");
+      }
     };
 
     // Guardar Estado Terminal
